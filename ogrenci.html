@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tartışma Havuzu</title>
+<style>
+:root{--ink:#14213d;--mute:#5d6b85;--line:#dbe4f0;--bg:#f3f7fb;--sun:#ffc933;--teal:#12968e;--vio:#5b45e0;--mine:#e4f6f4;--other:#eef0fb;--coral:#d9442f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:14px 20px;border-bottom:3px solid var(--sun);display:flex;justify-content:space-between;align-items:center;gap:10px}
+h1{margin:0;font-size:26px}h2{margin:0 0 6px;font-size:22px}
+main{max-width:760px;margin:0 auto;padding:20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px}
+button{font:inherit;font-weight:800;border:0;border-radius:999px;padding:11px 22px;cursor:pointer;background:var(--sun);color:var(--ink)}
+button.teal{background:var(--teal);color:#fff}button.ghost{background:#fff;border:2px solid var(--line)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--vio);outline-offset:2px}
+input,textarea{width:100%;font:inherit;padding:12px;border:2px solid var(--line);border-radius:14px}
+#code{font-size:30px;letter-spacing:6px;text-align:center;text-transform:uppercase;font-weight:800;max-width:300px}
+textarea{min-height:96px;resize:vertical}
+.mute{color:var(--mute);font-size:15px}.err{color:var(--coral);font-weight:700}
+.hide{display:none}
+.q{background:var(--ink);color:#fff;border-radius:18px;padding:16px 18px}.q h2{margin:0}
+.thr{display:block;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:8px;font-weight:700}
+.msgs{display:flex;flex-direction:column;gap:8px;margin:14px 0;max-height:46vh;overflow-y:auto}
+.m{max-width:88%;padding:8px 12px;border-radius:14px 14px 14px 4px;background:var(--other);overflow-wrap:anywhere}
+.m.me{align-self:flex-end;background:var(--mine);border-radius:14px 14px 4px 14px}
+.m small{display:block;color:var(--mute);font-weight:800;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chip{background:#fff;border:2px solid var(--line);padding:5px 14px;font-size:15px}.chip.on{background:var(--vio);border-color:var(--vio);color:#fff}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+</style>
+</head>
+<body>
+<header><h1>Tartışma Havuzu</h1><button class="ghost hide" id="btnOut">Çıkış</button></header>
+<main>
+  <section id="login" class="card hide">
+    <h2>Merhaba!</h2>
+    <p>Öğretmeninin verdiği kodu yaz.</p>
+    <input id="code" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Giriş kodu" placeholder="K7M3QX">
+    <p id="err" class="err" role="alert"></p>
+    <button class="teal" id="btnGo">Başla</button>
+    <p class="mute">Tartışırken adın görünmez. Arkadaşların da “Katılımcı 1, 2…” olarak görünür. Adını yalnızca öğretmenin bilir.</p>
+  </section>
+
+  <div id="app" class="hide">
+    <section id="listBox" class="card">
+      <h2>Tartışmalarım</h2>
+      <div id="list"></div>
+      <p id="listMsg" class="mute">Öğretmenin seni bir tartışmaya eşleştirince burada görünür.</p>
+    </section>
+    <section id="room" class="hide">
+      <div class="q"><h2 id="topic"></h2><div id="who" style="opacity:.85;font-size:15px"></div></div>
+      <div class="msgs" id="msgs" aria-live="polite"></div>
+      <div class="chips" id="chips"></div>
+      <textarea id="txt" maxlength="1000" placeholder="Görüşünü ve nedenini yaz…" aria-label="Mesajın"></textarea>
+      <div class="acts"><button class="teal" id="btnSend">Gönder</button><button class="ghost" id="btnBack">Tartışma listesi</button></div>
+      <p class="mute">Önce düşün: neden böyle düşünüyorsun? Bir örnek verebilir misin?</p>
+    </section>
+  </div>
+</main>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,signInAnonymously,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,collection,query,where,orderBy,onSnapshot,addDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const app=initializeApp({
+  apiKey:"AIzaSyDeiT8_C9azlBcUIro_WySrlUYuDSx_oEI",
+  authDomain:"munazara-bdfe2.firebaseapp.com",
+  projectId:"munazara-bdfe2",
+  storageBucket:"munazara-bdfe2.firebasestorage.app",
+  messagingSenderId:"824820749408",
+  appId:"1:824820749408:web:fe6114e6fadc5340ab5f05"
+});
+const auth=getAuth(app),db=getFirestore(app);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const STANCES=["Katılıyorum","Karşıyım","Şunu eklerim","Neden öyle düşünüyorsun?"];
+let pid=null,started=null,loggingIn=false,unsubT=null,unsubM=null,threads=[],cur=null,stance="";
+
+function show(which){
+  $("login").classList.toggle("hide",which!=="login");
+  $("app").classList.toggle("hide",which!=="app");
+  $("btnOut").classList.toggle("hide",which!=="app");
+}
+
+onAuthStateChanged(auth,async u=>{
+  if(loggingIn)return;
+  if(!u||!u.isAnonymous){stop();show("login");return}
+  try{
+    const s=await getDoc(doc(db,"students",u.uid));
+    if(s.exists()){pid=s.data().pid;startApp()}else show("login");
+  }catch(e){show("login")}
+});
+
+$("btnGo").onclick=async()=>{
+  const err=$("err");err.textContent="";
+  const code=$("code").value.toUpperCase().replace(/[^A-Z0-9]/g,"");
+  if(code.length!==6){err.textContent="Kod 6 harf ya da rakamdan oluşur.";return}
+  $("btnGo").disabled=true;loggingIn=true;
+  try{
+    let u=auth.currentUser;
+    if(!u||!u.isAnonymous)u=(await signInAnonymously(auth)).user;
+    const c=await getDoc(doc(db,"codes",code));
+    if(!c.exists()){err.textContent="Bu kodu bulamadım. Tekrar kontrol et.";return}
+    const want=c.data().pid;
+    let ex=await getDoc(doc(db,"students",u.uid));
+    if(ex.exists()&&ex.data().pid!==want){ // ortak bilgisayarda başkasının oturumu açık kalmış
+      await signOut(auth);u=(await signInAnonymously(auth)).user;ex=null;
+    }
+    if(!ex||!ex.exists())await setDoc(doc(db,"students",u.uid),{pid:want,code,createdAt:serverTimestamp()});
+    pid=want;startApp();
+  }catch(e){err.textContent="Giriş olmadı ("+(e.code||"hata")+"). Öğretmenine haber ver."}
+  finally{loggingIn=false;$("btnGo").disabled=false}
+};
+$("code").addEventListener("keydown",e=>{if(e.key==="Enter")$("btnGo").click()});
+$("btnOut").onclick=async()=>{stop();$("code").value="";await signOut(auth)};
+
+function stop(){
+  unsubT&&unsubT();unsubM&&unsubM();unsubT=unsubM=null;
+  started=pid=cur=null;threads=[];$("room").classList.add("hide");$("listBox").classList.remove("hide");
+}
+
+function startApp(){
+  if(started===pid)return;started=pid;show("app");
+  unsubT=onSnapshot(query(collection(db,"threads"),where("memberPids","array-contains",pid)),snap=>{
+    threads=snap.docs.map(d=>({id:d.id,...d.data()}));
+    $("list").innerHTML=threads.map(t=>`<button class="thr" data-id="${esc(t.id)}">${esc(t.topic||"Tartışma")}<br><span class="mute">${(t.memberPids||[]).length} katılımcı</span></button>`).join("");
+    $("list").querySelectorAll("button").forEach(b=>b.onclick=()=>openThread(b.dataset.id));
+    $("listMsg").textContent=threads.length?"":"Öğretmenin seni bir tartışmaya eşleştirince burada görünür.";
+    if(!cur&&threads.length===1)openThread(threads[0].id);
+  },e=>{$("listMsg").className="err";$("listMsg").textContent="Tartışmalar okunamadı ("+e.code+"). Öğretmenine haber ver."});
+}
+
+function label(t,p){const k=(t.memberPids||[]).indexOf(p)+1;return p===pid?"Sen (Katılımcı "+k+")":"Katılımcı "+k}
+
+function openThread(id){
+  const t=threads.find(x=>x.id===id);if(!t)return;
+  cur=id;unsubM&&unsubM();
+  $("listBox").classList.add("hide");$("room").classList.remove("hide");
+  $("topic").textContent=t.topic||"Tartışma";
+  $("who").textContent=label(t,pid)+" · grupta "+(t.memberPids||[]).length+" katılımcı var";
+  drawChips();
+  unsubM=onSnapshot(query(collection(db,"threads",id,"messages"),orderBy("createdAt")),snap=>{
+    const box=$("msgs");
+    box.innerHTML=snap.docs.map(d=>{
+      const m=d.data({serverTimestamps:"estimate"});
+      const at=m.createdAt?m.createdAt.toDate().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}):"";
+      return `<div class="m ${m.pid===pid?"me":""}"><small>${esc(label(t,m.pid))} · ${at}${m.stance?" · "+esc(m.stance):""}</small>${esc(m.text)}</div>`;
+    }).join("")||'<div class="mute">İlk görüşünü sen yazabilirsin.</div>';
+    box.scrollTop=box.scrollHeight;
+  },e=>{$("msgs").innerHTML='<div class="err">Mesajlar okunamadı ('+esc(e.code)+')</div>'});
+}
+
+function drawChips(){
+  $("chips").innerHTML=STANCES.map(s=>`<button class="chip ${stance===s?"on":""}" data-s="${esc(s)}">${esc(s)}</button>`).join("");
+  $("chips").querySelectorAll("button").forEach(b=>b.onclick=()=>{stance=stance===b.dataset.s?"":b.dataset.s;drawChips()});
+}
+
+$("btnBack").onclick=()=>{unsubM&&unsubM();unsubM=null;cur=null;$("room").classList.add("hide");$("listBox").classList.remove("hide")};
+$("btnSend").onclick=async()=>{
+  const text=$("txt").value.trim();if(!text||!cur)return;
+  $("btnSend").disabled=true;
+  try{
+    await addDoc(collection(db,"threads",cur,"messages"),{pid,text,stance,createdAt:serverTimestamp()});
+    $("txt").value="";stance="";drawChips();
+  }catch(e){alert("Mesaj gönderilemedi ("+(e.code||"hata")+")")}
+  $("btnSend").disabled=false;
+};
+</script>
+</body>
+</html>
