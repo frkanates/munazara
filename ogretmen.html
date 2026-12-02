@@ -20,6 +20,10 @@ textarea{width:100%;min-height:140px;font:inherit;padding:10px;border:2px solid 
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px;border-bottom:1px solid var(--line)}
 th{font-size:13px;color:var(--mute)}td.code{font-family:ui-monospace,Consolas,monospace;font-size:18px;letter-spacing:2px;font-weight:700}
 .hide{display:none}.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+input,select{font:inherit;padding:9px;border:2px solid var(--line);border-radius:12px;max-width:100%}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 12px;margin:10px 0;max-height:240px;overflow-y:auto}
+.thr{display:block;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:8px;font-weight:600}
+.m{padding:6px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 @media print{header,#add,.acts,.noprint{display:none!important}body{background:#fff}.card{border:0}}
 </style>
 </head>
@@ -28,12 +32,28 @@ th{font-size:13px;color:var(--mute)}td.code{font-family:ui-monospace,Consolas,mo
 <main>
   <section id="login" class="card hide">
     <h2>Giriş</h2>
-    <p class="mute">Okul Google hesabınızla (@taskolej.k12.tr) giriş yapın.</p>
+    <p class="mute">Okul Google hesabınızla (@tasokul.k12.tr) giriş yapın.</p>
     <p id="notice" class="err"></p>
     <button class="teal" id="btnLogin">Google ile giriş yap</button>
   </section>
 
   <div id="panel" class="hide">
+    <section id="start" class="card">
+      <h2>Tartışma başlat</h2>
+      <p class="mute">Konuyu seçin (ya da havuza yeni konu ekleyin), öğrencileri işaretleyin, başlatın. Öğrenciler yalnızca “Katılımcı 1, 2…” görür. Katılımcı numarası, listedeki seçim sırası değil, kayıt sırasıdır.</p>
+      <div class="acts" style="margin-top:0"><input id="newTopic" size="40" placeholder="Yeni konu: Ödev kaldırılmalı mı?" aria-label="Yeni konu"><button class="ghost" id="btnTopic">Havuza ekle</button></div>
+      <p><label>Konu: <select id="topicSel"></select></label></p>
+      <div class="acts" style="margin-top:0"><button class="ghost" id="btnAll">Hepsini seç</button><button class="ghost" id="btnNone">Temizle</button></div>
+      <div id="pick" class="pick"></div>
+      <div class="acts"><button class="teal" id="btnStart">Seçilenlerle tek tartışma başlat (2-4 kişi)</button><button id="btnPair">Seçilenleri rastgele ikili eşleştir</button></div>
+      <p id="smsg" role="status"></p>
+    </section>
+    <section class="card">
+      <h2>Açık tartışmalar</h2>
+      <div class="acts" style="margin-top:0"><button class="ghost" id="btnRef">Listeyi yenile</button></div>
+      <div id="threads" style="margin-top:10px"></div>
+      <div id="tview"></div>
+    </section>
     <section id="add" class="card">
       <h2>Sınıf listesi ekle</h2>
       <p class="mute">Excel’den kopyalayıp yapıştırın. Her satır: <b>Ad</b>, <b>Soyad</b>, <b>Sınıf</b> (sütunlar yan yana). Örnek: Ayşe ⇥ Yılmaz ⇥ 5-A. Aynı öğrenci tekrar eklenmez.</p>
@@ -54,7 +74,7 @@ th{font-size:13px;color:var(--mute)}td.code{font-family:ui-monospace,Consolas,mo
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,collection,getDocs,doc,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,getDocs,doc,writeBatch,addDoc,query,orderBy,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const app=initializeApp({
   apiKey:"AIzaSyDeiT8_C9azlBcUIro_WySrlUYuDSx_oEI",
@@ -65,7 +85,7 @@ const app=initializeApp({
   appId:"1:824820749408:web:fe6114e6fadc5340ab5f05"
 });
 const auth=getAuth(app),db=getFirestore(app);
-const DOMAIN="@taskolej.k12.tr";
+const DOMAIN="@tasokul.k12.tr";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const norm=s=>s.toLocaleLowerCase("tr").replace(/\s+/g," ").trim();
@@ -73,7 +93,7 @@ let notice="",roster=[];
 
 $("btnLogin").onclick=async()=>{
   notice="";$("notice").textContent="";
-  const p=new GoogleAuthProvider();p.setCustomParameters({hd:"taskolej.k12.tr"});
+  const p=new GoogleAuthProvider();p.setCustomParameters({hd:"tasokul.k12.tr"});
   try{await signInWithPopup(auth,p)}catch(e){$("notice").textContent="Giriş yapılamadı: "+e.code}
 };
 $("btnOut").onclick=()=>signOut(auth);
@@ -83,7 +103,7 @@ onAuthStateChanged(auth,u=>{
   if(!u){$("panel").classList.add("hide");$("login").classList.remove("hide");$("notice").textContent=notice;$("who").textContent="";return}
   const mail=(u.email||"").toLowerCase();
   if(!u.emailVerified||!mail.endsWith(DOMAIN)){notice="Bu panel yalnızca okul hesaplarına açıktır.";signOut(auth);return}
-  $("who").textContent=mail;$("login").classList.add("hide");$("panel").classList.remove("hide");load();
+  $("who").textContent=mail;$("login").classList.add("hide");$("panel").classList.remove("hide");load().then(()=>{loadTopics();loadThreads()});
 });
 
 async function load(){
@@ -91,7 +111,7 @@ async function load(){
     const s=await getDocs(collection(db,"roster"));
     roster=s.docs.map(d=>({id:d.id,...d.data()}));
     roster.sort((a,b)=>a.sinif.localeCompare(b.sinif,"tr")||a.name.localeCompare(b.name,"tr"));
-    $("count").textContent="("+roster.length+")";
+    $("count").textContent="("+roster.length+")";renderPick();
     $("rows").innerHTML=roster.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.sinif)}</td><td class="code">${esc(r.code)}</td></tr>`).join("")||'<tr><td colspan="3" class="mute">Henüz öğrenci yok.</td></tr>';
   }catch(e){$("msg").className="err";$("msg").textContent="Liste okunamadı: "+e.code+" (güvenlik kurallarını kontrol edin)"}
 }
@@ -137,6 +157,79 @@ $("btnSave").onclick=async()=>{
   }catch(e){msg.className="err";msg.textContent="Kaydedilemedi: "+e.code}
   $("btnSave").disabled=false;
 };
+
+/* ---- Tartışma başlatma ve izleme ---- */
+let topics=[],tlist=[];
+const say=(c,t)=>{const m=$("smsg");m.className=c;m.textContent=t};
+const nameOf=id=>(roster.find(r=>r.id===id)||{}).name||"?";
+
+async function loadTopics(){
+  try{
+    const s=await getDocs(collection(db,"topics"));
+    topics=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>((a.createdAt&&a.createdAt.seconds)||0)-((b.createdAt&&b.createdAt.seconds)||0));
+    $("topicSel").innerHTML=topics.map(t=>`<option value="${esc(t.id)}">${esc(t.text)}</option>`).join("")||'<option value="">Önce konu ekleyin</option>';
+  }catch(e){say("err","Konular okunamadı: "+e.code)}
+}
+$("btnTopic").onclick=async()=>{
+  const v=$("newTopic").value.trim();if(!v)return;
+  try{await addDoc(collection(db,"topics"),{text:v,createdAt:serverTimestamp()});$("newTopic").value="";await loadTopics();say("ok","Konu havuza eklendi.")}
+  catch(e){say("err","Konu eklenemedi: "+e.code)}
+};
+
+function renderPick(){
+  const box=$("pick"),keep=new Set([...box.querySelectorAll("input:checked")].map(i=>i.value));
+  box.innerHTML=roster.map(r=>`<label><input type="checkbox" value="${esc(r.id)}" ${keep.has(r.id)?"checked":""}> ${esc(r.name)} <span class="mute">${esc(r.sinif)}</span></label>`).join("")||'<span class="mute">Önce sınıf listesi ekleyin.</span>';
+}
+const picked=()=>[...$("pick").querySelectorAll("input:checked")].map(i=>i.value);
+const setAll=v=>$("pick").querySelectorAll("input").forEach(i=>i.checked=v);
+$("btnAll").onclick=()=>setAll(true);
+$("btnNone").onclick=()=>setAll(false);
+
+async function makeThread(ids){
+  const t=topics.find(x=>x.id===$("topicSel").value);
+  await addDoc(collection(db,"threads"),{topic:t.text,topicId:t.id,memberPids:ids,createdAt:serverTimestamp()});
+}
+$("btnStart").onclick=async()=>{
+  const ids=picked();
+  if(!$("topicSel").value)return say("err","Önce bir konu seçin ya da ekleyin.");
+  if(ids.length<2||ids.length>4)return say("err","2 ile 4 öğrenci seçin.");
+  try{await makeThread(ids);say("ok","Tartışma başlatıldı.");setAll(false);await loadThreads()}
+  catch(e){say("err","Başlatılamadı: "+(e.code||e.message))}
+};
+$("btnPair").onclick=async()=>{
+  const ids=picked();
+  if(!$("topicSel").value)return say("err","Önce bir konu seçin ya da ekleyin.");
+  if(ids.length<2)return say("err","En az 2 öğrenci seçin.");
+  for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
+  const g=[];for(let i=0;i<ids.length;i+=2)g.push(ids.slice(i,i+2));
+  if(g.length>1&&g[g.length-1].length===1)g[g.length-2].push(g.pop()[0]); // artan kişi bir ikiliye üçüncü olarak katılır
+  try{for(const grp of g)await makeThread(grp);say("ok",g.length+" tartışma başlatıldı.");setAll(false);await loadThreads()}
+  catch(e){say("err","Eşleştirilemedi: "+(e.code||e.message))}
+};
+
+async function loadThreads(){
+  try{
+    const s=await getDocs(query(collection(db,"threads"),orderBy("createdAt","desc")));
+    tlist=s.docs.map(d=>({id:d.id,...d.data()}));
+    $("threads").innerHTML=tlist.map(t=>`<button class="thr" data-id="${esc(t.id)}"><b>${esc(t.topic)}</b><br><span class="mute">${(t.memberPids||[]).map((p,i)=>"Katılımcı "+(i+1)+": "+esc(nameOf(p))).join(" · ")}</span></button>`).join("")||'<span class="mute">Henüz tartışma yok.</span>';
+    $("threads").querySelectorAll("button").forEach(b=>b.onclick=()=>showThread(b.dataset.id));
+  }catch(e){$("threads").innerHTML='<span class="err">Tartışmalar okunamadı: '+esc(e.code||"hata")+'</span>'}
+}
+$("btnRef").onclick=loadThreads;
+
+async function showThread(id){
+  const t=tlist.find(x=>x.id===id);if(!t)return;
+  try{
+    const s=await getDocs(query(collection(db,"threads",id,"messages"),orderBy("createdAt")));
+    const rows=s.docs.map(d=>{
+      const m=d.data(),k=(t.memberPids||[]).indexOf(m.pid)+1;
+      const at=m.createdAt?m.createdAt.toDate().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}):"";
+      return `<div class="m"><b>${esc(nameOf(m.pid))}</b> <span class="mute">(Katılımcı ${k} · ${at}${m.stance?" · "+esc(m.stance):""})</span><br>${esc(m.text)}</div>`;
+    }).join("")||'<p class="mute">Henüz mesaj yok.</p>';
+    $("tview").innerHTML=`<h3>${esc(t.topic)}</h3><button class="ghost" id="btnRefM">Mesajları yenile</button>${rows}`;
+    $("btnRefM").onclick=()=>showThread(id);
+  }catch(e){$("tview").innerHTML='<p class="err">Mesajlar okunamadı: '+esc(e.code||"hata")+'</p>'}
+}
 </script>
 </body>
 </html>
