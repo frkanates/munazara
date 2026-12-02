@@ -130,6 +130,11 @@ function startApp(){
     $("list").innerHTML=threads.map(t=>`<button class="thr" data-id="${esc(t.id)}">${esc(t.topic||"Tartışma")}<br><span class="mute">${(t.memberPids||[]).length} katılımcı</span></button>`).join("");
     $("list").querySelectorAll("button").forEach(b=>b.onclick=()=>openThread(b.dataset.id));
     $("listMsg").textContent=threads.length?"":"Öğretmenin seni bir tartışmaya eşleştirince burada görünür.";
+    if(cur){
+      const t=threads.find(x=>x.id===cur);
+      if(!t){$("btnBack").click();$("listMsg").textContent="Tartışman başka bir gruba birleştirildi."}
+      else $("who").textContent=label(t,pid)+" · grupta "+(t.memberPids||[]).length+" katılımcı var";
+    }
     if(!cur&&threads.length===1)openThread(threads[0].id);
   },e=>{$("listMsg").className="err";$("listMsg").textContent="Tartışmalar okunamadı ("+e.code+"). Öğretmenine haber ver."});
 }
@@ -148,7 +153,7 @@ function openThread(id){
     box.innerHTML=snap.docs.map(d=>{
       const m=d.data({serverTimestamps:"estimate"});
       const at=m.createdAt?m.createdAt.toDate().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}):"";
-      return `<div class="m ${m.pid===pid?"me":""}"><small>${esc(label(t,m.pid))} · ${at}${m.stance?" · "+esc(m.stance):""}</small>${esc(m.text)}</div>`;
+      return `<div class="m ${m.pid===pid?"me":""}"><small>${esc(label(threads.find(x=>x.id===id)||t,m.pid))} · ${at}${m.stance?" · "+esc(m.stance):""}</small>${esc(m.text)}</div>`;
     }).join("")||'<div class="mute">İlk görüşünü sen yazabilirsin.</div>';
     box.scrollTop=box.scrollHeight;
   },e=>{$("msgs").innerHTML='<div class="err">Mesajlar okunamadı ('+esc(e.code)+')</div>'});
