@@ -32,7 +32,7 @@ input,select{font:inherit;padding:9px;border:2px solid var(--line);border-radius
 <main>
   <section id="login" class="card hide">
     <h2>Giriş</h2>
-    <p class="mute">Okul Google hesabınızla (@tasokul.k12.tr) giriş yapın.</p>
+    <p class="mute">Okul Google hesabınızla (@taskolej.k12.tr) giriş yapın.</p>
     <p id="notice" class="err"></p>
     <button class="teal" id="btnLogin">Google ile giriş yap</button>
   </section>
@@ -85,7 +85,7 @@ const app=initializeApp({
   appId:"1:824820749408:web:fe6114e6fadc5340ab5f05"
 });
 const auth=getAuth(app),db=getFirestore(app);
-const DOMAIN="@tasokul.k12.tr";
+const DOMAIN="@taskolej.k12.tr";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const norm=s=>s.toLocaleLowerCase("tr").replace(/\s+/g," ").trim();
@@ -93,7 +93,7 @@ let notice="",roster=[];
 
 $("btnLogin").onclick=async()=>{
   notice="";$("notice").textContent="";
-  const p=new GoogleAuthProvider();p.setCustomParameters({hd:"tasokul.k12.tr"});
+  const p=new GoogleAuthProvider();p.setCustomParameters({hd:"taskolej.k12.tr"});
   try{await signInWithPopup(auth,p)}catch(e){$("notice").textContent="Giriş yapılamadı: "+e.code}
 };
 $("btnOut").onclick=()=>signOut(auth);
