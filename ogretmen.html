@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Öğretmen Paneli</title>
+<style>
+:root{--ink:#14213d;--mute:#5d6b85;--line:#dbe4f0;--bg:#f3f7fb;--sun:#ffc933;--teal:#12968e;--coral:#d9442f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:14px 20px;border-bottom:3px solid var(--sun);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h1{margin:0;font-size:24px}h2{margin:0 0 8px;font-size:20px}
+main{max-width:900px;margin:0 auto;padding:20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
+button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:9px 18px;cursor:pointer;background:var(--sun);color:var(--ink)}
+button.teal{background:var(--teal);color:#fff}button.ghost{background:#fff;border:2px solid var(--line)}
+button:focus-visible,textarea:focus-visible{outline:3px solid #5b45e0;outline-offset:2px}
+textarea{width:100%;min-height:140px;font:inherit;padding:10px;border:2px solid var(--line);border-radius:12px}
+.mute{color:var(--mute);font-size:14px}.err{color:var(--coral);font-weight:700}.ok{color:var(--teal);font-weight:700}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute)}td.code{font-family:ui-monospace,Consolas,monospace;font-size:18px;letter-spacing:2px;font-weight:700}
+.hide{display:none}.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+@media print{header,#add,.acts,.noprint{display:none!important}body{background:#fff}.card{border:0}}
+</style>
+</head>
+<body>
+<header><h1>Öğretmen Paneli</h1><div id="who" class="mute"></div></header>
+<main>
+  <section id="login" class="card hide">
+    <h2>Giriş</h2>
+    <p class="mute">Okul Google hesabınızla (@tasokul.k12.tr) giriş yapın.</p>
+    <p id="notice" class="err"></p>
+    <button class="teal" id="btnLogin">Google ile giriş yap</button>
+  </section>
+
+  <div id="panel" class="hide">
+    <section id="add" class="card">
+      <h2>Sınıf listesi ekle</h2>
+      <p class="mute">Excel’den kopyalayıp yapıştırın. Her satır: <b>Ad</b>, <b>Soyad</b>, <b>Sınıf</b> (sütunlar yan yana). Örnek: Ayşe ⇥ Yılmaz ⇥ 5-A. Aynı öğrenci tekrar eklenmez.</p>
+      <textarea id="paste" placeholder="Ayşe	Yılmaz	5-A"></textarea>
+      <div class="acts"><button class="teal" id="btnSave">Kodları üret ve kaydet</button></div>
+      <p id="msg" role="status"></p>
+    </section>
+
+    <section class="card">
+      <h2>Kayıtlı öğrenciler <span id="count" class="mute"></span></h2>
+      <p class="mute noprint">Kod listesini yazdırıp keserek öğrencilere dağıtın. Bu sayfada adlar görünür, ekranı başkalarıyla paylaşmayın.</p>
+      <div class="acts"><button class="ghost" id="btnPrint">Yazdır</button><button class="ghost" id="btnOut">Çıkış</button></div>
+      <table><thead><tr><th>Ad Soyad</th><th>Sınıf</th><th>Kod</th></tr></thead><tbody id="rows"></tbody></table>
+    </section>
+  </div>
+</main>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,getDocs,doc,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const app=initializeApp({
+  apiKey:"AIzaSyDeiT8_C9azlBcUIro_WySrlUYuDSx_oEI",
+  authDomain:"munazara-bdfe2.firebaseapp.com",
+  projectId:"munazara-bdfe2",
+  storageBucket:"munazara-bdfe2.firebasestorage.app",
+  messagingSenderId:"824820749408",
+  appId:"1:824820749408:web:fe6114e6fadc5340ab5f05"
+});
+const auth=getAuth(app),db=getFirestore(app);
+const DOMAIN="@tasokul.k12.tr";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const norm=s=>s.toLocaleLowerCase("tr").replace(/\s+/g," ").trim();
+let notice="",roster=[];
+
+$("btnLogin").onclick=async()=>{
+  notice="";$("notice").textContent="";
+  const p=new GoogleAuthProvider();p.setCustomParameters({hd:"tasokul.k12.tr"});
+  try{await signInWithPopup(auth,p)}catch(e){$("notice").textContent="Giriş yapılamadı: "+e.code}
+};
+$("btnOut").onclick=()=>signOut(auth);
+$("btnPrint").onclick=()=>window.print();
+
+onAuthStateChanged(auth,u=>{
+  if(!u){$("panel").classList.add("hide");$("login").classList.remove("hide");$("notice").textContent=notice;$("who").textContent="";return}
+  const mail=(u.email||"").toLowerCase();
+  if(!u.emailVerified||!mail.endsWith(DOMAIN)){notice="Bu panel yalnızca okul hesaplarına açıktır.";signOut(auth);return}
+  $("who").textContent=mail;$("login").classList.add("hide");$("panel").classList.remove("hide");load();
+});
+
+async function load(){
+  try{
+    const s=await getDocs(collection(db,"roster"));
+    roster=s.docs.map(d=>({id:d.id,...d.data()}));
+    roster.sort((a,b)=>a.sinif.localeCompare(b.sinif,"tr")||a.name.localeCompare(b.name,"tr"));
+    $("count").textContent="("+roster.length+")";
+    $("rows").innerHTML=roster.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.sinif)}</td><td class="code">${esc(r.code)}</td></tr>`).join("")||'<tr><td colspan="3" class="mute">Henüz öğrenci yok.</td></tr>';
+  }catch(e){$("msg").className="err";$("msg").textContent="Liste okunamadı: "+e.code+" (güvenlik kurallarını kontrol edin)"}
+}
+
+const AB="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // karışan harfler (I, O, 0, 1) yok
+function newCode(used){
+  for(;;){
+    const b=crypto.getRandomValues(new Uint8Array(6));
+    const c=[...b].map(x=>AB[x%32]).join("");
+    if(!used.has(c)){used.add(c);return c}
+  }
+}
+
+$("btnSave").onclick=async()=>{
+  const msg=$("msg");msg.className="";msg.textContent="";
+  const have=new Set(roster.map(r=>norm(r.name)+"|"+norm(r.sinif)));
+  const used=new Set(roster.map(r=>r.code));
+  const add=[],bad=[];let dup=0;
+  $("paste").value.split("\n").forEach(line=>{
+    if(!line.trim())return;
+    const p=line.split(/\t|;/).map(x=>x.trim()).filter(Boolean);
+    let name,sinif;
+    if(p.length>=3){name=p[0]+" "+p[1];sinif=p[2]}
+    else if(p.length===2){name=p[0];sinif=p[1]}
+    else{bad.push(line);return}
+    const k=norm(name)+"|"+norm(sinif);
+    if(have.has(k)){dup++;return}
+    have.add(k);add.push({id:crypto.randomUUID(),name,sinif,code:newCode(used)});
+  });
+  if(!add.length){msg.className="err";msg.textContent="Eklenecek yeni öğrenci yok."+(bad.length?" Okunamayan satır: "+bad.length:"")+(dup?" Zaten kayıtlı: "+dup:"");return}
+  $("btnSave").disabled=true;
+  try{
+    for(let i=0;i<add.length;i+=200){
+      const b=writeBatch(db);
+      add.slice(i,i+200).forEach(s=>{
+        b.set(doc(db,"roster",s.id),{name:s.name,sinif:s.sinif,code:s.code,createdAt:serverTimestamp()});
+        b.set(doc(db,"codes",s.code),{pid:s.id,sinif:s.sinif}); // adsız: öğrenci girişi için
+      });
+      await b.commit();
+    }
+    msg.className="ok";msg.textContent=add.length+" öğrenci eklendi."+(dup?" Zaten kayıtlı: "+dup+".":"")+(bad.length?" Okunamayan satır: "+bad.length+".":"");
+    $("paste").value="";await load();
+  }catch(e){msg.className="err";msg.textContent="Kaydedilemedi: "+e.code}
+  $("btnSave").disabled=false;
+};
+</script>
+</body>
+</html>
