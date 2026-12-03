@@ -2,81 +2,119 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Öğretmen Paneli</title>
 <style>
-:root{--ink:#14213d;--mute:#5d6b85;--line:#dbe4f0;--bg:#f3f7fb;--sun:#ffc933;--teal:#12968e;--coral:#d9442f}
+:root{--ink:#14213d;--mute:#5d6b85;--line:#dbe4f0;--bg:#f3f7fb;--sun:#ffc933;--teal:#12968e;--coral:#d9442f;--vio:#5b45e0}
 *{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-header{padding:14px 20px;border-bottom:3px solid var(--sun);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-h1{margin:0;font-size:24px}h2{margin:0 0 8px;font-size:20px}
-main{max-width:900px;margin:0 auto;padding:20px}
-.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
-button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:9px 18px;cursor:pointer;background:var(--sun);color:var(--ink)}
-button.teal{background:var(--teal);color:#fff}button.ghost{background:#fff;border:2px solid var(--line)}
-button:focus-visible,textarea:focus-visible{outline:3px solid #5b45e0;outline-offset:2px}
-textarea{width:100%;min-height:140px;font:inherit;padding:10px;border:2px solid var(--line);border-radius:12px}
+header{padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;border-bottom:3px solid var(--sun);display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff;position:sticky;top:0;z-index:5}
+h1{margin:0;font-size:20px}h2{margin:0 0 6px;font-size:18px}h3{margin:8px 0;font-size:17px}
+main{max-width:900px;margin:0 auto;padding:12px 12px calc(86px + env(safe-area-inset-bottom,0px))}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer;background:var(--sun);color:var(--ink)}
+button.teal{background:var(--teal);color:#fff}button.ghost{background:#fff;border:2px solid var(--line)}button.sm{min-height:36px;padding:6px 14px}
+button:disabled{opacity:.5}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--vio);outline-offset:2px}
+input,select,textarea{font:inherit;padding:10px;min-height:44px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);max-width:100%}
+textarea{width:100%;min-height:130px}
+.filters{display:flex;gap:8px;margin-bottom:10px}.filters select{flex:0 0 auto}.filters input{flex:1;min-width:0}
 .mute{color:var(--mute);font-size:14px}.err{color:var(--coral);font-weight:700}.ok{color:var(--teal);font-weight:700}
-table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px;border-bottom:1px solid var(--line)}
+.hide{display:none!important}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:2px 10px;margin:8px 0;max-height:46vh;overflow-y:auto}
+.pick label{padding:7px 4px;display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line)}
+.pick input{min-height:0;width:22px;height:22px}
+.thr{display:block;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 14px;margin:6px 0;font-weight:600;min-height:52px}
+.dim{opacity:.55}
+details{margin:8px 0}summary{cursor:pointer;padding:8px 0;font-weight:700}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
 th{font-size:13px;color:var(--mute)}td.code{font-family:ui-monospace,Consolas,monospace;font-size:18px;letter-spacing:2px;font-weight:700}
-.hide{display:none}.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-input,select{font:inherit;padding:9px;border:2px solid var(--line);border-radius:12px;max-width:100%}
-.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 12px;margin:10px 0;max-height:240px;overflow-y:auto}
-.thr{display:block;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:8px;font-weight:600}
-.m{padding:6px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
-details{margin:6px 0 12px}summary{cursor:pointer;padding:4px 0}.dim{opacity:.55}
-@media print{header,#add,.acts,.noprint{display:none!important}body{background:#fff}.card{border:0}}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:6}
+nav button{flex:1;border-radius:0;background:#fff;color:var(--mute);min-height:58px;font-size:14px;border-top:4px solid transparent}
+nav button.on{color:var(--ink);border-top-color:var(--sun)}
+#sheet{position:fixed;inset:0;background:var(--bg);overflow-y:auto;z-index:20;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 40px}
+#sheet .wrap{max-width:760px;margin:0 auto}
+.m{padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+@media print{header,nav,.filters,details,.acts,#tab-th,#tab-start,#sheet,.noprint{display:none!important}body{background:#fff}.card{border:0}}
 </style>
 </head>
 <body>
-<header><h1>Öğretmen Paneli</h1><div id="who" class="mute"></div></header>
+<header><h1>Öğretmen Paneli</h1><div id="hr" class="hide"><span id="who" class="mute"></span> <button class="ghost sm" id="btnOut">Çıkış</button></div></header>
 <main>
   <section id="login" class="card hide">
     <h2>Giriş</h2>
     <p class="mute">Okul Google hesabınızla (@taskolej.k12.tr) giriş yapın.</p>
-    <p id="notice" class="err"></p>
+    <p id="notice" class="err" role="alert"></p>
     <button class="teal" id="btnLogin">Google ile giriş yap</button>
   </section>
 
   <div id="panel" class="hide">
-    <section id="start" class="card">
-      <h2>Tartışma başlat</h2>
-      <p class="mute">Konuyu seçin (ya da havuza yeni konu ekleyin), öğrencileri işaretleyin, başlatın. Öğrenciler yalnızca “Katılımcı 1, 2…” görür. Katılımcı numarası, listedeki seçim sırası değil, kayıt sırasıdır.</p>
-      <div class="acts" style="margin-top:0"><input id="newTopic" size="40" placeholder="Yeni konu: Ödev kaldırılmalı mı?" aria-label="Yeni konu"><button class="ghost" id="btnTopic">Havuza ekle</button></div>
-      <p><label>Konu: <select id="topicSel"></select></label></p>
-      <div class="acts" style="margin-top:0"><button class="ghost" id="btnAll">Hepsini seç</button><button class="ghost" id="btnNone">Temizle</button></div>
-      <details><summary class="mute">Rastgele eşleştirmede birden fazla konu kullan (isteğe bağlı)</summary><div id="topicPick" class="pick"></div></details>
-      <div id="pick" class="pick"></div>
-      <div class="acts"><button class="teal" id="btnStart">Seçilenlerle tek tartışma başlat (2-4 kişi)</button><button id="btnPair">Seçilenleri rastgele ikili eşleştir</button></div>
-      <p id="smsg" role="status"></p>
-    </section>
-    <section class="card">
-      <h2>Açık tartışmalar</h2>
-      <div class="acts" style="margin-top:0"><button class="ghost" id="btnRef">Listeyi yenile</button></div>
-      <div id="threads" style="margin-top:10px"></div>
-      <div id="tview"></div>
-    </section>
-    <section id="add" class="card">
-      <h2>Sınıf listesi ekle</h2>
-      <p class="mute">Excel’den kopyalayıp yapıştırın. Her satır: <b>Ad</b>, <b>Soyad</b>, <b>Sınıf</b> (sütunlar yan yana). Örnek: Ayşe ⇥ Yılmaz ⇥ 5-A. Aynı öğrenci tekrar eklenmez.</p>
-      <textarea id="paste" placeholder="Ayşe	Yılmaz	5-A"></textarea>
-      <div class="acts"><button class="teal" id="btnSave">Kodları üret ve kaydet</button></div>
-      <p id="msg" role="status"></p>
+    <div class="filters">
+      <select id="fSinif" aria-label="Şube"></select>
+      <input id="fSearch" type="search" placeholder="Öğrenci ara…" aria-label="Öğrenci ara">
+    </div>
+    <p id="gmsg" role="status"></p>
+
+    <section id="tab-th">
+      <div class="card">
+        <div class="acts" style="margin-top:0"><button class="ghost sm" id="btnRef">Yenile</button>
+          <label class="mute" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="arch" style="min-height:0;width:20px;height:20px"> Birleştirilenleri göster</label></div>
+        <div id="threads"></div>
+        <button class="ghost sm hide" id="btnMore">Daha fazla göster</button>
+      </div>
     </section>
 
-    <section class="card">
-      <h2>Kayıtlı öğrenciler <span id="count" class="mute"></span></h2>
-      <p class="mute noprint">Kod listesini yazdırıp keserek öğrencilere dağıtın. Bu sayfada adlar görünür, ekranı başkalarıyla paylaşmayın.</p>
-      <div class="acts"><button class="ghost" id="btnPrint">Yazdır</button><button class="ghost" id="btnOut">Çıkış</button></div>
-      <table><thead><tr><th>Ad Soyad</th><th>Sınıf</th><th>Kod</th></tr></thead><tbody id="rows"></tbody></table>
+    <section id="tab-start" class="hide">
+      <div class="card">
+        <h2>1. Konu</h2>
+        <div class="acts" style="margin-top:0"><input id="newTopic" style="flex:1;min-width:180px" placeholder="Yeni konu yaz…" aria-label="Yeni konu"><button class="ghost" id="btnTopic">Havuza ekle</button></div>
+        <select id="topicSel" style="width:100%" aria-label="Konu"></select>
+        <details><summary class="mute">Rastgele eşleştirmede birden fazla konu kullan</summary><div id="topicPick" class="pick"></div></details>
+      </div>
+      <div class="card">
+        <h2>2. Öğrenciler <span id="selCount" class="mute"></span></h2>
+        <p class="mute">Üstteki şube ve arama kutusu bu listeyi daraltır.</p>
+        <div class="acts" style="margin-top:0"><button class="ghost sm" id="btnAll">Görünenleri seç</button><button class="ghost sm" id="btnNone">Temizle</button></div>
+        <div id="pick" class="pick"></div>
+      </div>
+      <div class="card">
+        <h2>3. Başlat</h2>
+        <div class="acts" style="margin-top:0"><button class="teal" id="btnStart">Tek tartışma başlat (2-4 kişi)</button><button id="btnPair">Rastgele ikili eşleştir</button></div>
+        <p class="mute">Katılımcı numarası öğrencinin gruptaki sırasıdır. Öğrenciler yalnızca “Katılımcı 1, 2…” görür.</p>
+      </div>
+    </section>
+
+    <section id="tab-stu" class="hide">
+      <div class="card">
+        <h2>Öğrenciler <span id="stuCount" class="mute"></span></h2>
+        <div class="acts" style="margin-top:0"><button class="ghost sm" id="btnPrint">Kodları yazdır</button></div>
+        <p class="mute noprint">Kodu kesip öğrenciye verin. Bu ekranda adlar görünür, başkalarıyla paylaşmayın.</p>
+        <div class="scroll"><table><thead><tr><th>Ad Soyad</th><th>Sınıf</th><th>Kod</th></tr></thead><tbody id="rows"></tbody></table></div>
+      </div>
+      <details class="card" id="add">
+        <summary>Sınıf listesi ekle</summary>
+        <p class="mute">Excel’den kopyalayıp yapıştırın. Her satır: Ad, Soyad, Sınıf (sütunlar yan yana, başlık satırı olmadan). Aynı öğrenci tekrar eklenmez.</p>
+        <textarea id="paste" placeholder="Ayşe	Yılmaz	5-A"></textarea>
+        <div class="acts"><button class="teal" id="btnSave">Kodları üret ve kaydet</button></div>
+      </details>
     </section>
   </div>
 </main>
 
+<nav id="nav" class="hide">
+  <button data-tab="th" class="on">Tartışmalar</button>
+  <button data-tab="start">Başlat</button>
+  <button data-tab="stu">Öğrenciler</button>
+</nav>
+<div id="sheet" class="hide"></div>
+
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,collection,getDocs,doc,writeBatch,addDoc,updateDoc,arrayUnion,query,orderBy,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,getDocs,doc,writeBatch,addDoc,updateDoc,arrayUnion,query,orderBy,limit,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const app=initializeApp({
   apiKey:"AIzaSyDeiT8_C9azlBcUIro_WySrlUYuDSx_oEI",
@@ -87,87 +125,97 @@ const app=initializeApp({
   appId:"1:824820749408:web:fe6114e6fadc5340ab5f05"
 });
 const auth=getAuth(app),db=getFirestore(app);
-const DOMAIN="@taskolej.k12.tr";
+const DOMAIN="@taskolej.k12.tr",MAX=4;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const norm=s=>s.toLocaleLowerCase("tr").replace(/\s+/g," ").trim();
-let notice="",roster=[];
+const norm=s=>String(s).toLocaleLowerCase("tr").replace(/\s+/g," ").trim();
+const say=(c,t)=>{const m=$("gmsg");m.className=c;m.textContent=t};
+let notice="",roster=[],byId={},topics=[],tlist=[],sel=new Set(),tlimit=50;
 
+/* ---------- Giriş ---------- */
 $("btnLogin").onclick=async()=>{
   notice="";$("notice").textContent="";
   const p=new GoogleAuthProvider();p.setCustomParameters({hd:"taskolej.k12.tr"});
   try{await signInWithPopup(auth,p)}catch(e){$("notice").textContent="Giriş yapılamadı: "+e.code}
 };
 $("btnOut").onclick=()=>signOut(auth);
-$("btnPrint").onclick=()=>window.print();
-
 onAuthStateChanged(auth,u=>{
-  if(!u){$("panel").classList.add("hide");$("login").classList.remove("hide");$("notice").textContent=notice;$("who").textContent="";return}
-  const mail=(u.email||"").toLowerCase();
-  if(!u.emailVerified||!mail.endsWith(DOMAIN)){notice="Bu panel yalnızca okul hesaplarına açıktır.";signOut(auth);return}
-  $("who").textContent=mail;$("login").classList.add("hide");$("panel").classList.remove("hide");load().then(()=>{loadTopics();loadThreads()});
+  const on=!!u&&(u.email||"").toLowerCase().endsWith(DOMAIN)&&u.emailVerified;
+  if(u&&!on){notice="Bu panel yalnızca okul hesaplarına açıktır.";signOut(auth);return}
+  ["panel","nav","hr"].forEach(i=>$(i).classList.toggle("hide",!on));
+  $("login").classList.toggle("hide",on);$("notice").textContent=notice;
+  if(on){$("who").textContent=u.email;loadRoster().then(()=>{loadTopics();loadThreads()})}
+  else{$("sheet").classList.add("hide")}
 });
 
-async function load(){
+/* ---------- Sekmeler ve filtreler ---------- */
+function setTab(t){
+  ["th","start","stu"].forEach(x=>$("tab-"+x).classList.toggle("hide",x!==t));
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
+  window.scrollTo(0,0);
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+const matchR=r=>{const f=$("fSinif").value,q=norm($("fSearch").value);return(!f||r.sinif===f)&&(!q||norm(r.name).includes(q))};
+const filtered=()=>!!$("fSinif").value||!!$("fSearch").value.trim();
+const membersOf=t=>(t.archived?t.oldMembers:t.memberPids)||[];
+const nameOf=id=>(byId[id]||{}).name||"?";
+$("fSinif").onchange=renderAll;$("fSearch").oninput=renderAll;$("arch").onchange=renderThreads;
+
+function renderAll(){renderStudents();renderPick();renderThreads()}
+function renderSinif(){
+  const cur=$("fSinif").value,list=[...new Set(roster.map(r=>r.sinif))].sort((a,b)=>a.localeCompare(b,"tr",{numeric:true}));
+  $("fSinif").innerHTML='<option value="">Tüm şubeler</option>'+list.map(x=>`<option ${x===cur?"selected":""}>${esc(x)}</option>`).join("");
+}
+
+/* ---------- Öğrenciler ---------- */
+async function loadRoster(){
   try{
     const s=await getDocs(collection(db,"roster"));
-    roster=s.docs.map(d=>({id:d.id,...d.data()}));
-    roster.sort((a,b)=>a.sinif.localeCompare(b.sinif,"tr")||a.name.localeCompare(b.name,"tr"));
-    $("count").textContent="("+roster.length+")";renderPick();
-    $("rows").innerHTML=roster.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.sinif)}</td><td class="code">${esc(r.code)}</td></tr>`).join("")||'<tr><td colspan="3" class="mute">Henüz öğrenci yok.</td></tr>';
-  }catch(e){$("msg").className="err";$("msg").textContent="Liste okunamadı: "+e.code+" (güvenlik kurallarını kontrol edin)"}
+    roster=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.sinif.localeCompare(b.sinif,"tr",{numeric:true})||a.name.localeCompare(b.name,"tr"));
+    byId=Object.fromEntries(roster.map(r=>[r.id,r]));
+    renderSinif();renderAll();
+  }catch(e){say("err","Öğrenci listesi okunamadı: "+e.code+" (güvenlik kurallarını kontrol edin)")}
 }
-
-const AB="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // karışan harfler (I, O, 0, 1) yok
-function newCode(used){
-  for(;;){
-    const b=crypto.getRandomValues(new Uint8Array(6));
-    const c=[...b].map(x=>AB[x%32]).join("");
-    if(!used.has(c)){used.add(c);return c}
-  }
+function renderStudents(){
+  const v=roster.filter(matchR);
+  $("stuCount").textContent="("+v.length+(filtered()?" / "+roster.length:"")+")";
+  $("rows").innerHTML=v.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.sinif)}</td><td class="code">${esc(r.code)}</td></tr>`).join("")||'<tr><td colspan="3" class="mute">Öğrenci yok.</td></tr>';
 }
+$("btnPrint").onclick=()=>window.print();
 
+const AB="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function newCode(used){for(;;){const c=[...crypto.getRandomValues(new Uint8Array(6))].map(x=>AB[x%32]).join("");if(!used.has(c)){used.add(c);return c}}}
 $("btnSave").onclick=async()=>{
-  const msg=$("msg");msg.className="";msg.textContent="";
-  const have=new Set(roster.map(r=>norm(r.name)+"|"+norm(r.sinif)));
-  const used=new Set(roster.map(r=>r.code));
-  const add=[],bad=[];let dup=0;
+  const have=new Set(roster.map(r=>norm(r.name)+"|"+norm(r.sinif))),used=new Set(roster.map(r=>r.code));
+  const add=[];let bad=0,dup=0;
   $("paste").value.split("\n").forEach(line=>{
     if(!line.trim())return;
     const p=line.split(/\t|;/).map(x=>x.trim()).filter(Boolean);
     let name,sinif;
-    if(p.length>=3){name=p[0]+" "+p[1];sinif=p[2]}
-    else if(p.length===2){name=p[0];sinif=p[1]}
-    else{bad.push(line);return}
+    if(p.length>=3){name=p[0]+" "+p[1];sinif=p[2]}else if(p.length===2){name=p[0];sinif=p[1]}else{bad++;return}
     const k=norm(name)+"|"+norm(sinif);
     if(have.has(k)){dup++;return}
     have.add(k);add.push({id:crypto.randomUUID(),name,sinif,code:newCode(used)});
   });
-  if(!add.length){msg.className="err";msg.textContent="Eklenecek yeni öğrenci yok."+(bad.length?" Okunamayan satır: "+bad.length:"")+(dup?" Zaten kayıtlı: "+dup:"");return}
+  if(!add.length)return say("err","Eklenecek yeni öğrenci yok."+(bad?" Okunamayan satır: "+bad+".":"")+(dup?" Zaten kayıtlı: "+dup+".":""));
   $("btnSave").disabled=true;
   try{
     for(let i=0;i<add.length;i+=200){
       const b=writeBatch(db);
       add.slice(i,i+200).forEach(s=>{
         b.set(doc(db,"roster",s.id),{name:s.name,sinif:s.sinif,code:s.code,createdAt:serverTimestamp()});
-        b.set(doc(db,"codes",s.code),{pid:s.id,sinif:s.sinif}); // adsız: öğrenci girişi için
+        b.set(doc(db,"codes",s.code),{pid:s.id,sinif:s.sinif});
       });
       await b.commit();
     }
-    msg.className="ok";msg.textContent=add.length+" öğrenci eklendi."+(dup?" Zaten kayıtlı: "+dup+".":"")+(bad.length?" Okunamayan satır: "+bad.length+".":"");
-    $("paste").value="";await load();
-  }catch(e){msg.className="err";msg.textContent="Kaydedilemedi: "+e.code}
+    say("ok",add.length+" öğrenci eklendi."+(dup?" Zaten kayıtlı: "+dup+".":"")+(bad?" Okunamayan satır: "+bad+".":""));
+    $("paste").value="";await loadRoster();
+  }catch(e){say("err","Kaydedilemedi: "+e.code)}
   $("btnSave").disabled=false;
 };
 
-/* ---- Tartışma başlatma ve izleme ---- */
-const MAX=4;
-let topics=[],tlist=[];
-const say=(c,t)=>{const m=$("smsg");m.className=c;m.textContent=t};
-const nameOf=id=>(roster.find(r=>r.id===id)||{}).name||"?";
-const membersOf=t=>(t.archived?t.oldMembers:t.memberPids)||[];
+/* ---------- Başlat ---------- */
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-
 async function loadTopics(){
   try{
     const s=await getDocs(collection(db,"topics"));
@@ -181,53 +229,58 @@ $("btnTopic").onclick=async()=>{
   try{await addDoc(collection(db,"topics"),{text:v,createdAt:serverTimestamp()});$("newTopic").value="";await loadTopics();say("ok","Konu havuza eklendi.")}
   catch(e){say("err","Konu eklenemedi: "+e.code)}
 };
-
 function renderPick(){
-  const box=$("pick"),keep=new Set([...box.querySelectorAll("input:checked")].map(i=>i.value));
-  box.innerHTML=roster.map(r=>`<label><input type="checkbox" value="${esc(r.id)}" ${keep.has(r.id)?"checked":""}> ${esc(r.name)} <span class="mute">${esc(r.sinif)}</span></label>`).join("")||'<span class="mute">Önce sınıf listesi ekleyin.</span>';
+  const v=roster.filter(matchR);
+  $("pick").innerHTML=v.map(r=>`<label><input type="checkbox" value="${esc(r.id)}" ${sel.has(r.id)?"checked":""}> <span>${esc(r.name)} <span class="mute">${esc(r.sinif)}</span></span></label>`).join("")||'<span class="mute">Öğrenci bulunamadı.</span>';
+  $("selCount").textContent="· "+sel.size+" seçili";
 }
-const picked=()=>[...$("pick").querySelectorAll("input:checked")].map(i=>i.value);
-const setAll=v=>$("pick").querySelectorAll("input").forEach(i=>i.checked=v);
-$("btnAll").onclick=()=>setAll(true);
-$("btnNone").onclick=()=>setAll(false);
+$("pick").onchange=e=>{if(e.target.type!=="checkbox")return;e.target.checked?sel.add(e.target.value):sel.delete(e.target.value);$("selCount").textContent="· "+sel.size+" seçili"};
+$("btnAll").onclick=()=>{roster.filter(matchR).forEach(r=>sel.add(r.id));renderPick()};
+$("btnNone").onclick=()=>{sel.clear();renderPick()};
 
-async function makeThread(ids,t){
-  await addDoc(collection(db,"threads"),{topic:t.text,topicId:t.id,memberPids:ids,createdAt:serverTimestamp()});
-}
+async function makeThread(ids,t){await addDoc(collection(db,"threads"),{topic:t.text,topicId:t.id,memberPids:ids,createdAt:serverTimestamp()})}
 $("btnStart").onclick=async()=>{
-  const ids=picked(),t=topics.find(x=>x.id===$("topicSel").value);
+  const ids=[...sel],t=topics.find(x=>x.id===$("topicSel").value);
   if(!t)return say("err","Önce bir konu seçin ya da ekleyin.");
-  if(ids.length<2||ids.length>MAX)return say("err","2 ile "+MAX+" öğrenci seçin.");
-  try{await makeThread(ids,t);say("ok","Tartışma başlatıldı.");setAll(false);await loadThreads()}
+  if(ids.length<2||ids.length>MAX)return say("err","2 ile "+MAX+" öğrenci seçin (şu an "+ids.length+").");
+  try{await makeThread(ids,t);sel.clear();renderPick();await loadThreads();say("ok","Tartışma başlatıldı.");setTab("th")}
   catch(e){say("err","Başlatılamadı: "+(e.code||e.message))}
 };
 $("btnPair").onclick=async()=>{
-  const ids=shuffle(picked());
+  const ids=shuffle([...sel]);
   const chosen=[...$("topicPick").querySelectorAll("input:checked")].map(i=>i.value);
   const tp=shuffle((chosen.length?chosen:[$("topicSel").value]).map(id=>topics.find(x=>x.id===id)).filter(Boolean));
   if(!tp.length)return say("err","Önce bir konu seçin ya da ekleyin.");
   if(ids.length<2)return say("err","En az 2 öğrenci seçin.");
   const g=[];for(let i=0;i<ids.length;i+=2)g.push(ids.slice(i,i+2));
   if(g.length>1&&g[g.length-1].length===1)g[g.length-2].push(g.pop()[0]); // artan kişi bir ikiliye üçüncü olarak katılır
-  try{for(let i=0;i<g.length;i++)await makeThread(g[i],tp[i%tp.length]);say("ok",g.length+" tartışma başlatıldı ("+tp.length+" konu).");setAll(false);await loadThreads()}
+  try{for(let i=0;i<g.length;i++)await makeThread(g[i],tp[i%tp.length]);sel.clear();renderPick();await loadThreads();say("ok",g.length+" tartışma başlatıldı ("+tp.length+" konu).");setTab("th")}
   catch(e){say("err","Eşleştirilemedi: "+(e.code||e.message))}
 };
 
+/* ---------- Tartışmalar ---------- */
 async function loadThreads(){
   try{
-    const s=await getDocs(query(collection(db,"threads"),orderBy("createdAt","desc")));
+    const s=await getDocs(query(collection(db,"threads"),orderBy("createdAt","desc"),limit(tlimit)));
     tlist=s.docs.map(d=>({id:d.id,...d.data()}));
-    const by={};
-    tlist.forEach(t=>{const k=t.topicId||t.topic;(by[k]=by[k]||{topic:t.topic,items:[]}).items.push(t)});
-    $("threads").innerHTML=Object.values(by).map(g=>`<details open><summary><b>${esc(g.topic)}</b> <span class="mute">${g.items.filter(x=>!x.archived).length} açık grup</span></summary>${g.items.map(t=>`<button class="thr ${t.archived?"dim":""}" data-id="${esc(t.id)}">${membersOf(t).map((p,i)=>"Katılımcı "+(i+1)+": "+esc(nameOf(p))).join(" · ")}${t.archived?' <span class="mute">(birleştirildi)</span>':""}</button>`).join("")}</details>`).join("")||'<span class="mute">Henüz tartışma yok.</span>';
-    $("threads").querySelectorAll("button").forEach(b=>b.onclick=()=>showThread(b.dataset.id));
-  }catch(e){$("threads").innerHTML='<span class="err">Tartışmalar okunamadı: '+esc(e.code||"hata")+'</span>'}
+    $("btnMore").classList.toggle("hide",tlist.length<tlimit);
+    renderThreads();
+  }catch(e){$("threads").innerHTML='<p class="err">Tartışmalar okunamadı: '+esc(e.code||"hata")+'</p>'}
 }
 $("btnRef").onclick=loadThreads;
+$("btnMore").onclick=()=>{tlimit+=50;loadThreads()};
+function renderThreads(){
+  const vis=tlist.filter(t=>($("arch").checked||!t.archived)&&(!filtered()||membersOf(t).some(id=>byId[id]&&matchR(byId[id]))));
+  const by={};
+  vis.forEach(t=>{const k=t.topicId||t.topic;(by[k]=by[k]||{topic:t.topic,items:[]}).items.push(t)});
+  $("threads").innerHTML=Object.values(by).map(g=>`<details open><summary>${esc(g.topic)} <span class="mute">· ${g.items.filter(x=>!x.archived).length} grup</span></summary>${g.items.map(t=>`<button class="thr ${t.archived?"dim":""}" data-id="${esc(t.id)}">${membersOf(t).map((p,i)=>"K"+(i+1)+": "+esc(nameOf(p))).join(" · ")}${t.archived?' <span class="mute">(birleştirildi)</span>':""}</button>`).join("")}</details>`).join("")||'<p class="mute">Gösterilecek tartışma yok. “Başlat” sekmesinden yeni tartışma açın.</p>';
+  $("threads").querySelectorAll("button").forEach(b=>b.onclick=()=>openThread(b.dataset.id));
+}
 
-async function showThread(id,note){
+async function openThread(id,note){
   const t=tlist.find(x=>x.id===id);if(!t)return;
-  const mem=membersOf(t);
+  const mem=membersOf(t),sh=$("sheet");
+  sh.classList.remove("hide");
   try{
     const s=await getDocs(query(collection(db,"threads",id,"messages"),orderBy("createdAt")));
     const rows=s.docs.map(d=>{
@@ -236,25 +289,29 @@ async function showThread(id,note){
       return `<div class="m"><b>${esc(nameOf(m.pid))}</b> <span class="mute">(Katılımcı ${k} · ${at}${m.stance?" · "+esc(m.stance):""})</span><br>${esc(m.text)}</div>`;
     }).join("")||'<p class="mute">Henüz mesaj yok.</p>';
     const inT=new Set(mem);
-    const addOpts=roster.filter(r=>!inT.has(r.id)).map(r=>`<option value="${esc(r.id)}">${esc(r.name)} (${esc(r.sinif)})</option>`).join("");
+    const addOpts=roster.filter(r=>!inT.has(r.id)&&matchR(r)).map(r=>`<option value="${esc(r.id)}">${esc(r.name)} (${esc(r.sinif)})</option>`).join("");
     const mOpts=tlist.filter(x=>x.id!==id&&!x.archived&&x.topicId===t.topicId).map(x=>`<option value="${esc(x.id)}">${esc(membersOf(x).map(nameOf).join(", "))}</option>`).join("");
-    const ctr=t.archived?'<p class="mute">Bu tartışma başka bir tartışmayla birleştirildi (arşiv, yalnızca siz görürsünüz).</p>':
-      `<div class="acts"><select id="addSel">${addOpts}</select><button class="teal" id="btnAdd">Gruba öğrenci ekle</button></div>
-       <div class="acts"><select id="mergeSel">${mOpts||'<option value="">Aynı konuda başka tartışma yok</option>'}</select><button class="teal" id="btnMerge">Bu tartışmayla birleştir</button></div>`;
-    $("tview").innerHTML=`<h3>${esc(t.topic)} <span class="mute">(${mem.length}/${MAX} kişi)</span></h3><p id="tmsg" role="status" class="ok">${esc(note||"")}</p>${ctr}<div class="acts"><button class="ghost" id="btnRefM">Mesajları yenile</button></div>${rows}`;
-    $("btnRefM").onclick=()=>showThread(id);
+    const ctr=t.archived?'<p class="mute">Bu tartışma başka bir tartışmayla birleştirildi (arşiv).</p>':
+      `<details class="card"><summary>Grubu düzenle</summary>
+        <div class="acts"><select id="addSel" style="flex:1;min-width:180px">${addOpts||'<option value="">Eklenecek öğrenci yok (filtreyi kontrol edin)</option>'}</select><button class="teal" id="btnAdd">Gruba ekle</button></div>
+        <div class="acts"><select id="mergeSel" style="flex:1;min-width:180px">${mOpts||'<option value="">Aynı konuda başka tartışma yok</option>'}</select><button class="teal" id="btnMerge">Birleştir</button></div></details>`;
+    sh.innerHTML=`<div class="wrap"><div class="acts" style="margin-top:0"><button class="ghost" id="shBack">← Geri</button><button class="ghost" id="btnRefM">Yenile</button></div>
+      <h2>${esc(t.topic)} <span class="mute">(${mem.length}/${MAX} kişi)</span></h2>
+      <p id="tmsg" role="status" class="ok">${esc(note||"")}</p>${ctr}<div class="card">${rows}</div></div>`;
+    sh.scrollTop=0;
+    $("shBack").onclick=()=>{sh.classList.add("hide");sh.innerHTML=""};
+    $("btnRefM").onclick=()=>openThread(id);
     if(t.archived)return;
     const tmsg=(c,x)=>{$("tmsg").className=c;$("tmsg").textContent=x};
     $("btnAdd").onclick=async()=>{
       const pid=$("addSel").value;if(!pid)return;
       if(mem.length>=MAX)return tmsg("err","Grup en fazla "+MAX+" kişi olabilir.");
-      try{await updateDoc(doc(db,"threads",id),{memberPids:arrayUnion(pid)});await loadThreads();showThread(id,nameOf(pid)+" gruba eklendi (Katılımcı "+(mem.length+1)+").")}
+      try{await updateDoc(doc(db,"threads",id),{memberPids:arrayUnion(pid)});await loadThreads();openThread(id,nameOf(pid)+" gruba eklendi (Katılımcı "+(mem.length+1)+").")}
       catch(e){tmsg("err","Eklenemedi: "+(e.code||e.message))}
     };
     $("btnMerge").onclick=async()=>{
       const bid=$("mergeSel").value;if(!bid)return;
-      const B=tlist.find(x=>x.id===bid);
-      const union=[...new Set([...mem,...membersOf(B)])];
+      const B=tlist.find(x=>x.id===bid),union=[...new Set([...mem,...membersOf(B)])];
       if(union.length>MAX)return tmsg("err","Birleşince "+union.length+" kişi olur, en fazla "+MAX+" olabilir.");
       $("btnMerge").disabled=true;
       try{
@@ -264,10 +321,10 @@ async function showThread(id,note){
         await b.commit();
         await updateDoc(doc(db,"threads",id),{memberPids:union});
         await updateDoc(doc(db,"threads",bid),{archived:true,mergedInto:id,oldMembers:membersOf(B),memberPids:[]});
-        await loadThreads();showThread(id,"Birleştirildi: "+union.length+" kişilik grup.");
+        await loadThreads();openThread(id,"Birleştirildi: "+union.length+" kişilik grup.");
       }catch(e){tmsg("err","Birleştirilemedi: "+(e.code||e.message));$("btnMerge").disabled=false}
     };
-  }catch(e){$("tview").innerHTML='<p class="err">Mesajlar okunamadı: '+esc(e.code||"hata")+'</p>'}
+  }catch(e){sh.innerHTML='<div class="wrap"><button class="ghost" id="shBack">← Geri</button><p class="err">Mesajlar okunamadı: '+esc(e.code||"hata")+'</p></div>';$("shBack").onclick=()=>{sh.classList.add("hide");sh.innerHTML=""}}
 }
 </script>
 </body>
