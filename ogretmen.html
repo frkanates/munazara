@@ -11,7 +11,7 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 header{padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;border-bottom:3px solid var(--sun);display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff;position:sticky;top:0;z-index:5}
 h1{margin:0;font-size:20px}h2{margin:0 0 6px;font-size:18px}h3{margin:8px 0;font-size:17px}
-main{max-width:900px;margin:0 auto;padding:12px 12px calc(86px + env(safe-area-inset-bottom,0px))}
+main{max-width:900px;margin:0 auto;padding:12px 12px 40px}
 .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
 button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer;background:var(--sun);color:var(--ink)}
 button.teal{background:var(--teal);color:#fff}button.ghost{background:#fff;border:2px solid var(--line)}button.sm{min-height:36px;padding:6px 14px}
@@ -32,9 +32,9 @@ details{margin:8px 0}summary{cursor:pointer;padding:8px 0;font-weight:700}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
 th{font-size:13px;color:var(--mute)}td.code{font-family:ui-monospace,Consolas,monospace;font-size:18px;letter-spacing:2px;font-weight:700}
-nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:6}
-nav button{flex:1;border-radius:0;background:#fff;color:var(--mute);min-height:58px;font-size:14px;border-top:4px solid transparent}
-nav button.on{color:var(--ink);border-top-color:var(--sun)}
+nav{display:flex;gap:8px;margin-bottom:10px}
+nav button{flex:1;background:#fff;border:2px solid var(--line);color:var(--ink);padding:10px 6px}
+nav button.on{background:var(--ink);border-color:var(--ink);color:#fff}
 #sheet{position:fixed;inset:0;background:var(--bg);overflow-y:auto;z-index:20;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 40px}
 #sheet .wrap{max-width:760px;margin:0 auto}
 .m{padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
@@ -52,6 +52,11 @@ nav button.on{color:var(--ink);border-top-color:var(--sun)}
   </section>
 
   <div id="panel" class="hide">
+    <nav id="nav">
+  <button data-tab="th" class="on">Tartışmalar</button>
+  <button data-tab="start">Başlat</button>
+  <button data-tab="stu">Öğrenciler</button>
+</nav>
     <div class="filters">
       <select id="fSinif" aria-label="Şube"></select>
       <input id="fSearch" type="search" placeholder="Öğrenci ara…" aria-label="Öğrenci ara">
@@ -104,11 +109,6 @@ nav button.on{color:var(--ink);border-top-color:var(--sun)}
   </div>
 </main>
 
-<nav id="nav" class="hide">
-  <button data-tab="th" class="on">Tartışmalar</button>
-  <button data-tab="start">Başlat</button>
-  <button data-tab="stu">Öğrenciler</button>
-</nav>
 <div id="sheet" class="hide"></div>
 
 <script type="module">
